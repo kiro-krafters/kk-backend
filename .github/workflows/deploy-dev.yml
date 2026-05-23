@@ -1,0 +1,45 @@
+name: Deploy kk-backend to dev
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy with Serverless Framework
+        run: npx serverless deploy --stage dev --verbose
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
+          CONNECT_INSTANCE_ID: ${{ secrets.CONNECT_INSTANCE_ID }}
+          CONNECT_INSTANCE_ARN: ${{ secrets.CONNECT_INSTANCE_ARN }}
+          CONNECT_QUEUE_GENERAL_ID: ${{ secrets.CONNECT_QUEUE_GENERAL_ID }}
+          CONNECT_QUEUE_CLAIMS_ID: ${{ secrets.CONNECT_QUEUE_CLAIMS_ID }}
+          CONNECT_CHAT_FLOW_ID: ${{ secrets.CONNECT_CHAT_FLOW_ID }}
+          CONNECT_VOICE_FLOW_ID: ${{ secrets.CONNECT_VOICE_FLOW_ID }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_REGION: ${{ secrets.AWS_REGION }}
+          LEX_BOT_ID: ${{ secrets.LEX_BOT_ID }}
+          LEX_BOT_ALIAS_ID: ${{ secrets.LEX_BOT_ALIAS_ID }}
+          LEX_LOCALE_ID: en_US
+          PORTAL_ORIGIN: ${{ secrets.PORTAL_ORIGIN }}
+          CCP_ORIGIN: ${{ secrets.CCP_ORIGIN }}
+          ADMIN_ORIGIN: ${{ secrets.ADMIN_ORIGIN }}

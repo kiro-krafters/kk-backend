@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(head -50)",
+      "PowerShell(\\(Get-ChildItem \"c:\\\\Users\\\\subha\\\\OneDrive\\\\Desktop\\\\PP-AI-Practice\\\\kk-backend\" -Recurse -Force | Where-Object { -not $_.PSIsContainer -and $_.Name -ne 'README.md' } | Measure-Object\\).Count)",
+      "PowerShell(\\(Get-ChildItem \"c:\\\\Users\\\\subha\\\\OneDrive\\\\Desktop\\\\PP-AI-Practice\\\\kk-backend\" -Recurse -Force | Where-Object { -not $_.PSIsContainer -and $_.Name -ne 'README.md' } | Select-Object FullName\\).FullName | Sort-Object)",
+      "Bash(node -e \"require\\('./src/handlers/health'\\); require\\('./src/handlers/portalChat'\\); require\\('./src/handlers/portalCallback'\\); require\\('./src/handlers/portalContact'\\); require\\('./src/handlers/aiChat'\\); require\\('./src/handlers/agentTransfer'\\); require\\('./src/handlers/metrics'\\); require\\('./src/handlers/agents'\\); require\\('./src/handlers/queues'\\); require\\('./src/handlers/contacts'\\); require\\('./src/handlers/callback'\\); require\\('./src/handlers/botStats'\\); require\\('./src/handlers/adminCcp'\\); require\\('./src/handlers/adminUsers'\\); require\\('./src/handlers/adminQueues'\\); require\\('./src/handlers/adminRoutingProfiles'\\); require\\('./src/handlers/adminSecurityProfiles'\\); require\\('./src/handlers/adminContactFlows'\\); require\\('./src/handlers/adminAnalytics'\\); require\\('./src/handlers/adminAuditLogs'\\); console.log\\('All handlers load OK'\\);\")",
+      "Bash(aws sts *)",
+      "Bash(aws configure *)",
+      "Bash(aws connect *)",
+      "Bash(aws cognito-idp *)",
+      "Bash(aws iam create-role --role-name kk-lex-role-dev --assume-role-policy-document '{ *)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(d['Role']['Arn']\\)\")",
+      "Bash(aws lex-models-v2 *)",
+      "Bash(aws lexv2-models *)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('App client updated:', d['UserPoolClient']['ClientId']\\)\")",
+      "Bash(python3 -c \"import sys,json; print\\(json.dumps\\(json.loads\\(sys.stdin.read\\(\\)\\), indent=2\\)\\)\")",
+      "Bash(python3 -c ' *)",
+      "Bash(AWS_PROFILE=default-PP aws lambda list-functions --region us-east-1 --query \"Functions[?starts_with\\(FunctionName,'kk-backend'\\)].{Name:FunctionName,Runtime:Runtime,Memory:MemorySize}\" --output table)",
+      "Bash(AWS_PROFILE=default-PP aws dynamodb list-tables --region us-east-1 --query \"TableNames[?starts_with\\(@,'kk'\\)]\" --output table)",
+      "Bash(AWS_PROFILE=default-PP aws apigateway get-rest-apis --region us-east-1 --query \"items[?starts_with\\(name,'kk'\\)].{Name:name,Id:id}\" --output table)",
+      "Bash(AWS_PROFILE=default-PP aws cloudformation describe-stacks --stack-name kk-backend-dev --region us-east-1 --query \"Stacks[0].{Name:StackName,Status:StackStatus}\" --output table)",
+      "Bash(AWS_PROFILE=default-PP aws iam get-role --role-name kk-backend-dev-us-east-1-lambdaRole --query \"Role.{Name:RoleName,Arn:Arn}\" --output table)",
+      "Bash(AWS_PROFILE=default-PP aws apigateway get-rest-apis --region us-east-1 --query \"items[*].{Name:name,Id:id,Created:createdDate}\" --output table)",
+      "Bash(AWS_PROFILE=default-PP aws logs tail /aws/lambda/kk-backend-dev-portalChatStart --since 1h --region us-east-1)",
+      "Bash(AWS_PROFILE=default-PP aws logs tail /aws/lambda/kk-backend-dev-portalChatGetMessages --since 1h --region us-east-1)",
+      "Bash(AWS_PROFILE=default-PP aws logs tail /aws/lambda/kk-backend-dev-aiMessage --since 1h --region us-east-1)",
+      "Bash(AWS_PROFILE=default-PP aws connect get-current-user-data --instance-id c32edc77-03b2-4b2b-a034-e8db15ed6bc6 --filters '{\"Queues\":[\"5d07050b-4bd7-49d9-b5ff-b3a34c178a3e\",\"f5e46446-af9f-4312-a2c6-4d341a2658ac\"]}' --region us-east-1)",
+      "Bash(AWS_PROFILE=default-PP aws connect search-contacts --instance-id c32edc77-03b2-4b2b-a034-e8db15ed6bc6 --time-range '{\"Type\":\"INITIATION_TIMESTAMP\",\"StartTime\":\"2026-05-23T10:00:00Z\",\"EndTime\":\"2026-05-23T18:00:00Z\"}' --sort '{\"FieldName\":\"INITIATION_TIMESTAMP\",\"Order\":\"DESCENDING\"}' --max-results 10 --region us-east-1 --query 'Contacts[*].{ContactId:Id,Channel:Channel,Status:AgentInfo,Initiated:InitiationTimestamp,Disconnected:DisconnectTimestamp,Queue:QueueInfo,Initiation:InitiationMethod}')",
+      "Bash(AWS_PROFILE=default-PP aws connect describe-routing-profile --instance-id c32edc77-03b2-4b2b-a034-e8db15ed6bc6 --routing-profile-id d612fa86-bd09-4be9-88c2-e2a416112100 --region us-east-1)",
+      "Bash(AWS_PROFILE=default-PP aws connect list-routing-profile-queues --instance-id c32edc77-03b2-4b2b-a034-e8db15ed6bc6 --routing-profile-id d612fa86-bd09-4be9-88c2-e2a416112100 --region us-east-1)",
+      "Bash(AWS_PROFILE=default-PP aws connect describe-queue --instance-id c32edc77-03b2-4b2b-a034-e8db15ed6bc6 --queue-id 406fa6dd-8098-4f71-9282-73003e4127cb --region us-east-1 --query 'Queue.{Name:Name,Id:QueueId}')",
+      "Bash(AWS_PROFILE=default-PP aws lexv2-models describe-bot-locale --bot-id JMB1UAAJFA --bot-version 1 --locale-id en_US --region us-east-1)",
+      "Bash(AWS_PROFILE=default-PP aws dynamodb get-item --table-name kk_chat_sessions_dev --key '{\"sessionId\":{\"S\":\"faeef5f4-1537-4016-9338-080892f7bc2f\"}}' --region us-east-1)",
+      "Bash(npx serverless *)",
+      "Bash(git rm *)",
+      "Bash(git add *)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\subha\\.aws"
+    ]
+  }
+}

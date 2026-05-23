@@ -1,0 +1,33 @@
+{
+  "name": "kk-backend",
+  "version": "1.0.0",
+  "description": "Kiro Krafters contact center backend — Serverless Framework on AWS Lambda",
+  "main": "src/handlers/health.js",
+  "scripts": {
+    "dev": "npx serverless offline",
+    "deploy:dev": "npx serverless deploy --stage dev",
+    "deploy:prod": "npx serverless deploy --stage prod",
+    "lint": "eslint src/**/*.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1053.0",
+    "@aws-sdk/client-cloudwatch": "^3.0.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.0.0",
+    "@aws-sdk/client-connect": "^3.0.0",
+    "@aws-sdk/client-connectparticipant": "^3.0.0",
+    "@aws-sdk/client-dynamodb": "^3.0.0",
+    "@aws-sdk/client-lex-runtime-v2": "^3.0.0",
+    "@aws-sdk/lib-dynamodb": "^3.0.0",
+    "@aws-sdk/util-dynamodb": "^3.0.0",
+    "aws-jwt-verify": "^4.0.0",
+    "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "dotenv": "^16.0.0",
+    "serverless": "^3.0.0",
+    "serverless-offline": "^13.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

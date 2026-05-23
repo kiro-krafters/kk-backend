@@ -1,0 +1,468 @@
+service: kk-backend
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: ${opt:region, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+  environment:
+    STAGE: ${self:provider.stage}
+    CONNECT_INSTANCE_ID: ${env:CONNECT_INSTANCE_ID}
+    CONNECT_INSTANCE_ARN: ${env:CONNECT_INSTANCE_ARN}
+    CONNECT_QUEUE_GENERAL_ID: ${env:CONNECT_QUEUE_GENERAL_ID}
+    CONNECT_QUEUE_CLAIMS_ID: ${env:CONNECT_QUEUE_CLAIMS_ID}
+    CONNECT_CHAT_FLOW_ID: ${env:CONNECT_CHAT_FLOW_ID}
+    CONNECT_VOICE_FLOW_ID: ${env:CONNECT_VOICE_FLOW_ID}
+    COGNITO_USER_POOL_ID: ${env:COGNITO_USER_POOL_ID}
+    COGNITO_REGION: ${env:COGNITO_REGION, 'us-east-1'}
+    LEX_BOT_ID: ${env:LEX_BOT_ID}
+    LEX_BOT_ALIAS_ID: ${env:LEX_BOT_ALIAS_ID}
+    LEX_LOCALE_ID: ${env:LEX_LOCALE_ID, 'en_US'}
+    BEDROCK_MODEL_ID: ${env:BEDROCK_MODEL_ID, 'anthropic.claude-3-haiku-20240307-v1:0'}
+    DYNAMODB_SESSIONS_TABLE: kk_chat_sessions_${self:provider.stage}
+    DYNAMODB_HISTORY_TABLE: kk_contact_history_${self:provider.stage}
+    DYNAMODB_CALLBACKS_TABLE: kk_callbacks_${self:provider.stage}
+    DYNAMODB_AUDIT_TABLE: kk_audit_logs_${self:provider.stage}
+    PORTAL_ORIGIN: ${env:PORTAL_ORIGIN, 'http://localhost:3001'}
+    CCP_ORIGIN: ${env:CCP_ORIGIN, 'http://localhost:5173'}
+    ADMIN_ORIGIN: ${env:ADMIN_ORIGIN, 'http://localhost:5174'}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - connect:*
+          Resource:
+            - arn:aws:connect:*:*:instance/${env:CONNECT_INSTANCE_ID}
+            - arn:aws:connect:*:*:instance/${env:CONNECT_INSTANCE_ID}/*
+        - Effect: Allow
+          Action:
+            - participant:*
+          Resource: '*'
+        - Effect: Allow
+          Action:
+            - lex:RecognizeText
+            - lex:RecognizeUtterance
+            - lex:GetSession
+            - lex:PutSession
+          Resource: '*'
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:Scan
+          Resource:
+            - arn:aws:dynamodb:${self:provider.region}:*:table/kk_chat_sessions_${self:provider.stage}
+            - arn:aws:dynamodb:${self:provider.region}:*:table/kk_chat_sessions_${self:provider.stage}/index/*
+            - arn:aws:dynamodb:${self:provider.region}:*:table/kk_contact_history_${self:provider.stage}
+            - arn:aws:dynamodb:${self:provider.region}:*:table/kk_contact_history_${self:provider.stage}/index/*
+            - arn:aws:dynamodb:${self:provider.region}:*:table/kk_callbacks_${self:provider.stage}
+            - arn:aws:dynamodb:${self:provider.region}:*:table/kk_callbacks_${self:provider.stage}/index/*
+            - arn:aws:dynamodb:${self:provider.region}:*:table/kk_audit_logs_${self:provider.stage}
+            - arn:aws:dynamodb:${self:provider.region}:*:table/kk_audit_logs_${self:provider.stage}/index/*
+        - Effect: Allow
+          Action:
+            - bedrock:InvokeModel
+            - bedrock:InvokeModelWithResponseStream
+          Resource: '*'
+        - Effect: Allow
+          Action:
+            - cloudwatch:GetMetricStatistics
+            - cloudwatch:GetMetricData
+          Resource: '*'
+        - Effect: Allow
+          Action:
+            - cognito-idp:AdminCreateUser
+            - cognito-idp:AdminDeleteUser
+            - cognito-idp:AdminGetUser
+            - cognito-idp:AdminUpdateUserAttributes
+            - cognito-idp:AdminAddUserToGroup
+            - cognito-idp:AdminRemoveUserFromGroup
+            - cognito-idp:AdminSetUserPassword
+            - cognito-idp:ListUsers
+            - cognito-idp:ListGroups
+            - cognito-idp:ListUsersInGroup
+          Resource: arn:aws:cognito-idp:${self:provider.region}:*:userpool/${env:COGNITO_USER_POOL_ID}
+
+plugins:
+  - serverless-offline
+
+custom:
+  serverless-offline:
+    httpPort: 3000
+    noPrependStageInUrl: false
+
+functions:
+  # ─── Health ───────────────────────────────────────────────────────────
+  health:
+    handler: src/handlers/health.handler
+    events:
+      - http:
+          path: /health
+          method: get
+          cors: true
+
+  # ─── Portal Routes (public) ───────────────────────────────────────────
+  portalChatStart:
+    handler: src/handlers/portalChat.start
+    events:
+      - http:
+          path: /portal/chat/start
+          method: post
+          cors: true
+
+  portalChatSendMessage:
+    handler: src/handlers/portalChat.sendMessage
+    events:
+      - http:
+          path: /portal/chat/{sessionId}/message
+          method: post
+          cors: true
+
+  portalChatGetMessages:
+    handler: src/handlers/portalChat.getMessages
+    events:
+      - http:
+          path: /portal/chat/{sessionId}/messages
+          method: get
+          cors: true
+
+  portalChatEnd:
+    handler: src/handlers/portalChat.end
+    events:
+      - http:
+          path: /portal/chat/{sessionId}
+          method: delete
+          cors: true
+
+  portalCallbackRequest:
+    handler: src/handlers/portalCallback.request
+    events:
+      - http:
+          path: /portal/callback
+          method: post
+          cors: true
+
+  portalContactSubmit:
+    handler: src/handlers/portalContact.submit
+    events:
+      - http:
+          path: /portal/contact
+          method: post
+          cors: true
+
+  # ─── AI / Bot Routes (public) ─────────────────────────────────────────
+  aiMessage:
+    handler: src/handlers/aiChat.message
+    events:
+      - http:
+          path: /ai/message
+          method: post
+          cors: true
+
+  aiTransfer:
+    handler: src/handlers/agentTransfer.transfer
+    events:
+      - http:
+          path: /ai/transfer
+          method: post
+          cors: true
+
+  aiBedrockMessage:
+    handler: src/handlers/bedrockChat.message
+    timeout: 29
+    events:
+      - http:
+          path: /ai/bedrock/message
+          method: post
+          cors: true
+
+  # ─── CCP Routes (Cognito JWT required) ────────────────────────────────
+  getMetrics:
+    handler: src/handlers/metrics.getMetrics
+    events:
+      - http:
+          path: /metrics
+          method: get
+          cors: true
+
+  getAgents:
+    handler: src/handlers/agents.getAgents
+    events:
+      - http:
+          path: /agents
+          method: get
+          cors: true
+
+  updateAgentRoutingProfile:
+    handler: src/handlers/agents.updateRoutingProfile
+    events:
+      - http:
+          path: /agents/{agentId}/routing-profile
+          method: put
+          cors: true
+
+  updateAgentProficiency:
+    handler: src/handlers/agents.updateProficiency
+    events:
+      - http:
+          path: /agents/{agentId}/proficiency
+          method: put
+          cors: true
+
+  getQueues:
+    handler: src/handlers/queues.getQueues
+    events:
+      - http:
+          path: /queues
+          method: get
+          cors: true
+
+  updateQueueHours:
+    handler: src/handlers/queues.updateHours
+    events:
+      - http:
+          path: /queues/{queueId}/hours
+          method: put
+          cors: true
+
+  getContactHistory:
+    handler: src/handlers/contacts.getHistory
+    events:
+      - http:
+          path: /contacts/{customerId}
+          method: get
+          cors: true
+
+  triggerCallback:
+    handler: src/handlers/callback.trigger
+    events:
+      - http:
+          path: /callback
+          method: post
+          cors: true
+
+  getBotStats:
+    handler: src/handlers/botStats.getStats
+    events:
+      - http:
+          path: /bot/stats
+          method: get
+          cors: true
+
+  # ─── Admin Routes (kk_admins_dev JWT only) ────────────────────────────
+  adminGetCcpConfig:
+    handler: src/handlers/adminCcp.getConfig
+    events:
+      - http:
+          path: /admin/ccp-config
+          method: get
+          cors: true
+
+  adminListUsers:
+    handler: src/handlers/adminUsers.list
+    events:
+      - http:
+          path: /admin/users
+          method: get
+          cors: true
+
+  adminCreateUser:
+    handler: src/handlers/adminUsers.create
+    events:
+      - http:
+          path: /admin/users
+          method: post
+          cors: true
+
+  adminGetUser:
+    handler: src/handlers/adminUsers.get
+    events:
+      - http:
+          path: /admin/users/{userId}
+          method: get
+          cors: true
+
+  adminUpdateUser:
+    handler: src/handlers/adminUsers.update
+    events:
+      - http:
+          path: /admin/users/{userId}
+          method: put
+          cors: true
+
+  adminDeleteUser:
+    handler: src/handlers/adminUsers.remove
+    events:
+      - http:
+          path: /admin/users/{userId}
+          method: delete
+          cors: true
+
+  adminUpdateUserGroup:
+    handler: src/handlers/adminUsers.updateGroup
+    events:
+      - http:
+          path: /admin/users/{userId}/group
+          method: put
+          cors: true
+
+  adminListQueues:
+    handler: src/handlers/adminQueues.list
+    events:
+      - http:
+          path: /admin/queues
+          method: get
+          cors: true
+
+  adminCreateQueue:
+    handler: src/handlers/adminQueues.create
+    events:
+      - http:
+          path: /admin/queues
+          method: post
+          cors: true
+
+  adminUpdateQueue:
+    handler: src/handlers/adminQueues.update
+    events:
+      - http:
+          path: /admin/queues/{queueId}
+          method: put
+          cors: true
+
+  adminListRoutingProfiles:
+    handler: src/handlers/adminRoutingProfiles.list
+    events:
+      - http:
+          path: /admin/routing-profiles
+          method: get
+          cors: true
+
+  adminCreateRoutingProfile:
+    handler: src/handlers/adminRoutingProfiles.create
+    events:
+      - http:
+          path: /admin/routing-profiles
+          method: post
+          cors: true
+
+  adminUpdateRoutingProfile:
+    handler: src/handlers/adminRoutingProfiles.update
+    events:
+      - http:
+          path: /admin/routing-profiles/{profileId}
+          method: put
+          cors: true
+
+  adminListSecurityProfiles:
+    handler: src/handlers/adminSecurityProfiles.list
+    events:
+      - http:
+          path: /admin/security-profiles
+          method: get
+          cors: true
+
+  adminListContactFlows:
+    handler: src/handlers/adminContactFlows.list
+    events:
+      - http:
+          path: /admin/contact-flows
+          method: get
+          cors: true
+
+  adminGetHistoricalAnalytics:
+    handler: src/handlers/adminAnalytics.historical
+    events:
+      - http:
+          path: /admin/analytics/historical
+          method: get
+          cors: true
+
+  adminGetContactsAnalytics:
+    handler: src/handlers/adminAnalytics.contacts
+    events:
+      - http:
+          path: /admin/analytics/contacts
+          method: get
+          cors: true
+
+  adminGetAnalyticsSummary:
+    handler: src/handlers/adminAnalytics.summary
+    events:
+      - http:
+          path: /admin/analytics/summary
+          method: get
+          cors: true
+
+  adminGetAuditLogs:
+    handler: src/handlers/adminAuditLogs.list
+    events:
+      - http:
+          path: /admin/audit-logs
+          method: get
+          cors: true
+
+resources:
+  Resources:
+    ChatSessionsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: kk_chat_sessions_${self:provider.stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: sessionId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: sessionId
+            KeyType: HASH
+
+    ContactHistoryTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: kk_contact_history_${self:provider.stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: customerId
+            AttributeType: S
+          - AttributeName: contactTimestamp
+            AttributeType: S
+        KeySchema:
+          - AttributeName: customerId
+            KeyType: HASH
+          - AttributeName: contactTimestamp
+            KeyType: RANGE
+
+    CallbacksTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: kk_callbacks_${self:provider.stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: callbackId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: callbackId
+            KeyType: HASH
+
+    AuditLogsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: kk_audit_logs_${self:provider.stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: adminId
+            AttributeType: S
+          - AttributeName: timestampAction
+            AttributeType: S
+        KeySchema:
+          - AttributeName: adminId
+            KeyType: HASH
+          - AttributeName: timestampAction
+            KeyType: RANGE
