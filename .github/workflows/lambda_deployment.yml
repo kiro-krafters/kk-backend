@@ -1,0 +1,70 @@
+name: Deploy Backend Lambda
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment to deploy"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - prod
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  prepare-and-validate:
+    name: Prepare and Validate
+    runs-on: ubuntu-22.04
+    outputs:
+      env: ${{ steps.validate.outputs.env }}
+
+    steps:
+      - name: Validate Branch and Environment
+        id: validate
+        run: |
+          BRANCH="${{ github.ref_name }}"
+          ENVIRONMENT="${{ github.event.inputs.environment }}"
+
+          echo "Branch: $BRANCH"
+          echo "Environment: $ENVIRONMENT"
+
+          case "$ENVIRONMENT" in
+            "dev")
+              echo "Any branch can deploy to dev"
+              ;;
+            "prod")
+              if [[ "$BRANCH" != "main" ]]; then
+                echo "Error: Only 'main' branch can deploy to production. Current: '$BRANCH'"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "Error: Unknown environment '$ENVIRONMENT'"
+              exit 1
+              ;;
+          esac
+
+          echo "env=$ENVIRONMENT" >> $GITHUB_OUTPUT
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+  deploy-lambda:
+    name: Deploy Lambda - us-east-1 (${{ needs.prepare-and-validate.outputs.env }})
+    needs: prepare-and-validate
+    uses: kiro-krafters/shared-pipelines/.github/workflows/aws_node_lambda_with_build_deploy.yml@main
+    with:
+      AWS_REGION: us-east-1
+      REGION_PREFIX: use1
+      FUNCTION_DIR: function
+      ENV: ${{ needs.prepare-and-validate.outputs.env }}
+      LAMBDA_FUNCTION_NAME: kk-lmda-backend-use1-${{ needs.prepare-and-validate.outputs.env }}
+      NODE_VERSION: "22"
+    secrets:
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
